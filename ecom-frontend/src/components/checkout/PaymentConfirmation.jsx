@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { FaCheckCircle } from 'react-icons/fa';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom'
@@ -12,6 +12,7 @@ const PaymentConfirmation = () => {
     const  [errorMessage, setErrorMessage ] = useState("");
     const { cart } = useSelector((state) => state.carts);
     const [ loading, setLoading] = useState(false);
+    const submitted = useRef(false);
 
     const paymentIntent = searchParams.get("payment_intent");
     const clientSecret = searchParams.get("payment_intent_client_secret");
@@ -21,13 +22,13 @@ const PaymentConfirmation = () => {
         : [];
 
     useEffect(() => {
-        if (paymentIntent &&
+        if (!submitted.current && paymentIntent &&
             clientSecret &&
             redirectStatus &&
             cart &&
             cart?.length > 0
         ) { 
-            console.log(selectedUserCheckoutAddress);
+            submitted.current = true;
             const sendData = {
                 addressId: selectedUserCheckoutAddress.addressId,
                 pgName: "Stripe",

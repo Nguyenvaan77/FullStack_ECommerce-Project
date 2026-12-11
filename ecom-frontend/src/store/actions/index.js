@@ -48,72 +48,37 @@ export const fetchCategories = () => async (dispatch) => {
 };
 
 
-export const addToCart = (data, qty = 1, toast) => 
-    (dispatch, getState) => {
-        // Find the product
-        const { products } = getState().products;
-        const getProduct = products.find(
-            (item) => item.productId === data.productId
-        );
-
-        // Check for stocks
-        const isQuantityExist = getProduct.quantity >= qty;
-
-        // If in stock -> add
-        if (isQuantityExist) {
-            dispatch({ type: "ADD_CART", payload: {...data, quantity: qty}});
-            toast.success(`${data?.productName} added to the cart`);
-            localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-        } else {
-            // error
-            toast.error("Out of stock");
+const updateCart = (method, productId, body, toast, successMessage) =>
+    async (dispatch, getState) => {
+        const userId = getState().auth.user?.id;
+        if (!userId) {
+            toast.error("Please sign in to use your cart");
+            return;
         }
-};
-
-
-export const increaseCartQuantity = 
-    (data, toast, currentQuantity, setCurrentQuantity) =>
-    (dispatch, getState) => {
-        // Find the product
-        const { products } = getState().products;
-        
-        const getProduct = products.find(
-            (item) => item.productId === data.productId
-        );
-
-        const isQuantityExist = getProduct.quantity >= currentQuantity + 1;
-
-        if (isQuantityExist) {
-            const newQuantity = currentQuantity + 1;
-            setCurrentQuantity(newQuantity);
-
-            dispatch({
-                type: "ADD_CART",
-                payload: {...data, quantity: newQuantity + 1 },
-            });
-            localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-        } else {
-            toast.error("Quantity Reached to Limit");
+        if (getState().carts.pending || getState().carts.loading) return;
+        dispatch({ type: "CART_MUTATION_START" });
+        try {
+            const { data } = await api({ method, url: `/cart/items/${productId}`, data: body });
+            if (getState().auth.user?.id !== userId) return;
+            dispatch({ type: "CART_SUCCESS", payload: data });
+            dispatch({ type: "REMOVE_CLIENT_SECRET" });
+            localStorage.removeItem("client-secret");
+            if (successMessage) toast.success(successMessage);
+        } catch (error) {
+            if (getState().auth.user?.id !== userId) return;
+            dispatch({ type: "CART_MUTATION_END" });
+            toast.error(error?.response?.data?.message || "Could not update cart");
         }
-
     };
 
+export const addToCart = (product, quantity = 1, toast) =>
+    updateCart("post", product.productId, { quantity }, toast, `${product.productName} added to the cart`);
 
+export const setCartQuantity = (productId, quantity, toast) =>
+    updateCart("put", productId, { quantity }, toast);
 
-export const decreaseCartQuantity = 
-    (data, newQuantity) => (dispatch, getState) => {
-        dispatch({
-            type: "ADD_CART",
-            payload: {...data, quantity: newQuantity},
-        });
-        localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-    }
-
-export const removeFromCart =  (data, toast) => (dispatch, getState) => {
-    dispatch({type: "REMOVE_CART", payload: data });
-    toast.success(`${data.productName} removed from cart`);
-    localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-}
+export const removeFromCart = (product, toast) =>
+    updateCart("delete", product.productId, undefined, toast, `${product.productName} removed from cart`);
 
 
 
@@ -153,9 +118,15 @@ export const registerNewUser
 };
 
 
-export const logOutUser = (navigate) => (dispatch) => {
+export const logOutUser = (navigate) => async (dispatch) => {
     dispatch({ type:"LOG_OUT" });
+    dispatch({ type: "CLEAR_CART" });
     localStorage.removeItem("auth");
+    try {
+        await api.post("/auth/signout");
+    } catch (error) {
+        console.error("Could not clear the server session", error);
+    }
     navigate("/login");
 };
 
@@ -246,40 +217,19 @@ export const addPaymentMethod = (method) => {
 };
 
 
-export const createUserCart = (sendCartItems) => async (dispatch, getState) => {
-    try {
-        dispatch({ type: "IS_FETCHING" });
-        await api.post('/cart/create', sendCartItems);
-        await dispatch(getUserCart());
-    } catch (error) {
-        console.log(error);
-        dispatch({ 
-            type: "IS_ERROR",
-            payload: error?.response?.data?.message || "Failed to create cart items",
-         });
-    }
-};
-
-
 export const getUserCart = () => async (dispatch, getState) => {
+    const userId = getState().auth.user?.id;
+    if (!userId) return;
+    dispatch({ type: "CART_LOADING" });
     try {
-        dispatch({ type: "IS_FETCHING" });
-        const { data } = await api.get('/carts/users/cart');
-        
-        dispatch({
-            type: "GET_USER_CART_PRODUCTS",
-            payload: data.products,
-            totalPrice: data.totalPrice,
-            cartId: data.cartId
-        })
-        localStorage.setItem("cartItems", JSON.stringify(getState().carts.cart));
-        dispatch({ type: "IS_SUCCESS" });
+        const { data } = await api.get('/cart');
+        if (getState().auth.user?.id === userId) {
+            dispatch({ type: "CART_SUCCESS", payload: data });
+        }
     } catch (error) {
-        console.log(error);
-        dispatch({ 
-            type: "IS_ERROR",
-            payload: error?.response?.data?.message || "Failed to fetch cart items",
-         });
+        if (getState().auth.user?.id === userId) {
+            dispatch({ type: "CART_ERROR", payload: error?.response?.data?.message || "Failed to load cart" });
+        }
     }
 };
 

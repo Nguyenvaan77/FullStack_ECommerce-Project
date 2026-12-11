@@ -7,6 +7,13 @@ import jakarta.transaction.Transactional;
 import java.util.List;
 
 public interface CartService {
+    CartDTO getCurrentCart();
+
+    CartDTO addToCurrentCart(Long productId, Integer quantity);
+
+    CartDTO setCurrentCartQuantity(Long productId, Integer quantity);
+
+    CartDTO removeFromCurrentCart(Long productId);
     CartDTO addProductToCart(Long productId, Integer quantity);
 
     List<CartDTO> getAllCarts();

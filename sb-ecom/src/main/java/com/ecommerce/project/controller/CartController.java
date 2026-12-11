@@ -1,9 +1,7 @@
 package com.ecommerce.project.controller;
 
-import com.ecommerce.project.model.Cart;
 import com.ecommerce.project.payload.CartDTO;
 import com.ecommerce.project.payload.CartItemDTO;
-import com.ecommerce.project.repositories.CartRepository;
 import com.ecommerce.project.service.CartService;
 import com.ecommerce.project.util.AuthUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,13 +16,32 @@ import java.util.List;
 public class CartController {
 
     @Autowired
-    private CartRepository cartRepository;
-
-    @Autowired
     private AuthUtil authUtil;
 
     @Autowired
     private CartService cartService;
+
+    @GetMapping("/cart")
+    public ResponseEntity<CartDTO> getCurrentCart() {
+        return ResponseEntity.ok(cartService.getCurrentCart());
+    }
+
+    @PostMapping("/cart/items/{productId}")
+    public ResponseEntity<CartDTO> addToCurrentCart(@PathVariable Long productId,
+                                                     @RequestBody CartItemDTO request) {
+        return ResponseEntity.ok(cartService.addToCurrentCart(productId, request.getQuantity()));
+    }
+
+    @PutMapping("/cart/items/{productId}")
+    public ResponseEntity<CartDTO> setCurrentCartQuantity(@PathVariable Long productId,
+                                                          @RequestBody CartItemDTO request) {
+        return ResponseEntity.ok(cartService.setCurrentCartQuantity(productId, request.getQuantity()));
+    }
+
+    @DeleteMapping("/cart/items/{productId}")
+    public ResponseEntity<CartDTO> removeFromCurrentCart(@PathVariable Long productId) {
+        return ResponseEntity.ok(cartService.removeFromCurrentCart(productId));
+    }
 
     @PostMapping("/cart/create")
     public ResponseEntity<String> createOrUpdateCart(@RequestBody List<CartItemDTO> cartItems){
@@ -47,11 +64,7 @@ public class CartController {
 
     @GetMapping("/carts/users/cart")
     public ResponseEntity<CartDTO> getCartById(){
-        String emailId = authUtil.loggedInEmail();
-        Cart cart = cartRepository.findCartByEmail(emailId);
-        Long cartId = cart.getCartId();
-        CartDTO cartDTO = cartService.getCart(emailId, cartId);
-        return new ResponseEntity<CartDTO>(cartDTO, HttpStatus.OK);
+        return ResponseEntity.ok(cartService.getCurrentCart());
     }
 
     @PutMapping("/cart/products/{productId}/quantity/{operation}")
@@ -67,6 +80,7 @@ public class CartController {
     @DeleteMapping("/carts/{cartId}/product/{productId}")
     public ResponseEntity<String> deleteProductFromCart(@PathVariable Long cartId,
                                                         @PathVariable Long productId) {
+        cartService.getCart(authUtil.loggedInEmail(), cartId);
         String status = cartService.deleteProductFromCart(cartId, productId);
 
         return new ResponseEntity<String>(status, HttpStatus.OK);

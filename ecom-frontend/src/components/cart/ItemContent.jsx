@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { HiOutlineTrash } from "react-icons/hi";
 import SetQuantity from "./SetQuantity";
-import { useDispatch } from "react-redux";
-import { decreaseCartQuantity, increaseCartQuantity, removeFromCart } from "../../store/actions";
+import { useDispatch, useSelector } from "react-redux";
+import { setCartQuantity, removeFromCart } from "../../store/actions";
 import toast from "react-hot-toast";
 import { formatPrice } from "../../utils/formatPrice";
 import truncateText from "../../utils/truncateText";
@@ -14,27 +13,18 @@ const ItemContent = ({
     description,
     quantity,
     price,
-    discount,
     specialPrice,
-    cartId,
   }) => {
-    const [currentQuantity, setCurrentQuantity] = useState(quantity);
     const dispatch = useDispatch();
+    const busy = useSelector((state) => state.carts.loading || state.carts.pending);
 
-    const handleQtyIncrease = (cartItems) => {
-        dispatch(increaseCartQuantity(
-            cartItems,
-            toast,
-            currentQuantity,
-            setCurrentQuantity
-        ));
+    const handleQtyIncrease = () => {
+        dispatch(setCartQuantity(productId, quantity + 1, toast));
     };
 
-    const handleQtyDecrease = (cartItems) => {
-        if (currentQuantity > 1) {
-            const newQuantity = currentQuantity - 1;
-            setCurrentQuantity(newQuantity);
-            dispatch(decreaseCartQuantity(cartItems, newQuantity));
+    const handleQtyDecrease = () => {
+        if (quantity > 1) {
+            dispatch(setCartQuantity(productId, quantity - 1, toast));
         }
     };
 
@@ -60,6 +50,7 @@ const ItemContent = ({
 
                 <div className="flex items-start gap-5 mt-3">
                     <button
+                        disabled={busy}
                         onClick={() => removeItemFromCart({
                             image,
                             productName,
@@ -83,30 +74,15 @@ const ItemContent = ({
 
             <div className="justify-self-center">
                 <SetQuantity 
-                    quantity={currentQuantity}
+                    quantity={quantity}
                     cardCounter={true}
-                    handeQtyIncrease={() => handleQtyIncrease({
-                        image,
-                        productName,
-                        description,
-                        specialPrice,
-                        price,
-                        productId,
-                        quantity,
-                    })}
-                    handleQtyDecrease={() => {handleQtyDecrease({
-                        image,
-                        productName,
-                        description,
-                        specialPrice,
-                        price,
-                        productId,
-                        quantity,
-                    })}}/>
+                    disabled={busy}
+                    handeQtyIncrease={handleQtyIncrease}
+                    handleQtyDecrease={handleQtyDecrease}/>
             </div>
 
             <div className="justify-self-center lg:text-[17px] text-sm text-slate-600 font-semibold">
-                {formatPrice(Number(currentQuantity) * Number(specialPrice))}
+                {formatPrice(Number(quantity) * Number(specialPrice))}
             </div>
         </div>
     )

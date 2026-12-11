@@ -2,54 +2,34 @@ const initialState = {
     cart: [],
     totalPrice: 0,
     cartId: null,
-}
+    loading: false,
+    pending: false,
+    error: null,
+};
 
 export const cartReducer = (state = initialState, action) => {
     switch (action.type) {
-        case "ADD_CART":
-            const productToAdd = action.payload;
-            const existingProduct = state.cart.find(
-                (item) => item.productId === productToAdd.productId
-            );
-
-            if(existingProduct) {
-                const updatedCart = state.cart.map((item) => {
-                    if (item.productId === productToAdd.productId) {
-                        return productToAdd;
-                    } else {
-                        return item;
-                    }
-                });
-
-                return {
-                    ...state,
-                    cart: updatedCart,
-                };
-            } else {
-                const newCart = [...state.cart, productToAdd];
-                return {
-                    ...state,
-                    cart: newCart,
-                };
-            }
-        case "REMOVE_CART":
+        case "CART_LOADING":
+            return { ...initialState, loading: true };
+        case "CART_MUTATION_START":
+            return { ...state, pending: true };
+        case "CART_MUTATION_END":
+            return { ...state, pending: false };
+        case "CART_SUCCESS":
             return {
                 ...state,
-                cart: state.cart.filter(
-                    (item) => item.productId !== action.payload.productId
-                ),
+                cart: action.payload.products || [],
+                totalPrice: action.payload.totalPrice || 0,
+                cartId: action.payload.cartId,
+                loading: false,
+                pending: false,
+                error: null,
             };
-        case "GET_USER_CART_PRODUCTS":
-            return {
-                ...state,
-                cart: action.payload,
-                totalPrice: action.totalPrice,
-                cartId: action.cartId,
-            };
+        case "CART_ERROR":
+            return { ...state, loading: false, pending: false, error: action.payload };
         case "CLEAR_CART":
-            return { cart:[], totalPrice: 0, cartId: null};
+            return { ...initialState };
         default:
             return state;
     }
-    return state;
-}
+};

@@ -4,15 +4,16 @@ import { Link } from "react-router-dom";
 import ItemContent from "./ItemContent";
 import CartEmpty from "./CartEmpty";
 import { formatPrice } from "../../utils/formatPrice";
+import { getUserCart } from "../../store/actions";
 
 const Cart = () => {
     const dispatch = useDispatch();
-    const { cart } = useSelector((state) => state.carts);
-    const newCart = { ...cart };
+    const { cart, totalPrice, loading, error } = useSelector((state) => state.carts);
+    const user = useSelector((state) => state.auth.user);
 
-    newCart.totalPrice = cart?.reduce(
-        (acc, cur) => acc + Number(cur?.specialPrice) * Number(cur?.quantity), 0
-    );
+    if (!user) return <div className="p-8 text-center">Please <Link className="text-blue-600 underline" to="/login">sign in</Link> to view your cart.</div>;
+    if (loading) return <div className="p-8 text-center">Loading cart...</div>;
+    if (error) return <div className="p-8 text-center">{error} <button className="text-blue-600 underline" onClick={() => dispatch(getUserCart())}>Try again</button></div>;
 
     if (!cart || cart.length === 0) return <CartEmpty />;
 
@@ -46,7 +47,7 @@ const Cart = () => {
 
             <div>
                 {cart && cart.length > 0 &&
-                    cart.map((item, i) => <ItemContent key={i} {...item}/>)}
+                        cart.map((item) => <ItemContent key={item.productId} {...item}/>)}
             </div>
 
             <div className="border-t-[1.5px] border-slate-200 py-4 flex sm:flex-row sm:px-0 px-2 flex-col sm:justify-between gap-4">
@@ -54,7 +55,7 @@ const Cart = () => {
                 <div className="flex text-sm gap-1 flex-col">
                     <div className="flex justify-between w-full md:text-lg text-sm font-semibold">
                         <span>Subtotal</span>
-                        <span>{formatPrice(newCart?.totalPrice)}</span>
+                        <span>{formatPrice(totalPrice)}</span>
                     </div>
 
                     <p className="text-slate-500">

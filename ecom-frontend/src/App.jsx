@@ -1,4 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { getUserCart } from './store/actions'
 import './App.css'
 import Products from './components/products/Products'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
@@ -21,6 +23,14 @@ import Category from './components/admin/categories/Category'
 import Orders from './components/admin/orders/Orders'
 
 function App() {
+  const dispatch = useDispatch();
+  const userId = useSelector((state) => state.auth.user?.id);
+
+  useEffect(() => {
+    if (userId) dispatch(getUserCart());
+    else dispatch({ type: 'CLEAR_CART' });
+  }, [dispatch, userId]);
+
   return (
     <React.Fragment>
       <Router>

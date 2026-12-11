@@ -2,7 +2,8 @@ import { useState } from "react";
 import { FaShoppingCart } from "react-icons/fa";
 import ProductViewModal from "./ProductViewModal";
 import truncateText from "../../utils/truncateText";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { addToCart } from "../../store/actions";
 import toast from "react-hot-toast";
 
@@ -18,7 +19,9 @@ const ProductCard = ({
         about = false,
 }) => {
     const [openProductViewModal, setOpenProductViewModal] = useState(false);
-    const btnLoader = false;
+    const btnLoader = useSelector((state) => state.carts.loading || state.carts.pending);
+    const user = useSelector((state) => state.auth.user);
+    const navigate = useNavigate();
     const [selectedViewProduct, setSelectedViewProduct] = useState("");
     const isAvailable = quantity && Number(quantity) > 0;
     const dispatch = useDispatch();
@@ -31,6 +34,11 @@ const ProductCard = ({
     };
 
     const addToCartHandler = (cartItems) => {
+        if (!user) {
+            toast.error("Please sign in to use your cart");
+            navigate("/login");
+            return;
+        }
         dispatch(addToCart(cartItems, 1, toast));
     };
 

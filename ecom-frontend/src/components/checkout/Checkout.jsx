@@ -15,7 +15,7 @@ const Checkout = () => {
     const [activeStep, setActiveStep] = useState(0);
     const dispatch = useDispatch();
     const { isLoading, errorMessage } = useSelector((state) => state.errors);
-    const { cart, totalPrice } = useSelector((state) => state.carts);
+    const { cart, totalPrice, loading: cartLoading, pending: cartPending, error: cartError } = useSelector((state) => state.carts);
     const { address, selectedUserCheckoutAddress } = useSelector(
         (state) => state.auth
     )
@@ -49,6 +49,14 @@ const Checkout = () => {
     useEffect(() => {
         dispatch(getUserAddresses());
     }, [dispatch]);
+
+    if (cartLoading || cartPending) {
+        return <div className='p-8 text-center'>Loading cart...</div>;
+    }
+
+    if (cartError || !cart.length) {
+        return <div className='p-8 text-center'>{cartError || 'Your cart is empty.'}</div>;
+    }
 
   return (
     <div className='py-14 min-h-[calc(100vh-100px)]'>
